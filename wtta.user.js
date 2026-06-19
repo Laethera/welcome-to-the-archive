@@ -3,9 +3,9 @@
 // @namespace   Violentmonkey Scripts
 // @match       https://archiveofourown.org/*
 // @grant       none
-// @version     2.0
+// @version     3.7
 // @author      Vi
-// @description A flat, elegant theme for Archive of our Own. Green. Overhauled version that should now target everything correctly :3
+// @description A flat, elegant theme for Archive of our Own. Green. Overhauled version.
 // @icon        https://i.pinimg.com/1200x/b5/a2/29/b5a2296b7bf79b0913732a8b3489ebdd.jpg
 // ==/UserScript==
 
@@ -95,17 +95,18 @@
     }
 
     /* Dropdown container styling */
-    #header .menu, #header .dropdown-menu, .dropdown-menu {
+    #header .menu, #header .dropdown-menu, .dropdown-menu, #header .menu .dropdown-menu {
       background: ${offWhite} !important;
       border: 1px solid ${accentColor} !important;
     }
 
-    /* FIX FOR image_58ffd9.png: Ensure links INSIDE dropdowns use readable text color */
+    /* Ensure links INSIDE dropdowns use readable text color */
     #header .dropdown-menu a,
     #header .menu .dropdown-menu a,
     #header .menu .dropdown-menu a:link,
     #header .menu .dropdown-menu a:visited,
-    .dropdown-menu li a {
+    .dropdown-menu li a,
+    #header .menu li ul a {
       color: ${textColor} !important;
       background: transparent !important;
     }
@@ -113,7 +114,8 @@
     /* Hover state for sub-menu items */
     #header .menu a:hover,
     #header .dropdown-menu a:hover,
-    .dropdown-menu li a:hover {
+    .dropdown-menu li a:hover,
+    #header .menu li ul a:hover {
       background: ${offWhiteFocus} !important;
       color: ${textColorFocus} !important;
     }
@@ -331,14 +333,38 @@
   function enforceThemeElements() {
     injectSettingsMenu();
 
-    // Keep top-level header links readable against green background, but don't clobber down inside submenus
+    // Dynamically look up username and ensure "Saved for Later" is injected into the profile dropdown
+    const userLinkElement = document.querySelector("#greeting .user .dropdown > a");
+    if (userLinkElement && !document.getElementById("wtta-saved-for-later")) {
+      const hrefParts = userLinkElement.href.split("/");
+      const userName = hrefParts[4];
+
+      if (userName) {
+        const greetingMenu = document.querySelector("#greeting .user .dropdown ul");
+        if (greetingMenu) {
+          const savedForLaterLink = `https://archiveofourown.org/users/${userName}/readings?show=to-read`;
+          const savedForLaterLinkElement = document.createElement("a");
+          savedForLaterLinkElement.href = savedForLaterLink;
+          savedForLaterLinkElement.innerHTML = "Saved for Later";
+
+          const savedForLaterElement = document.createElement("li");
+          savedForLaterElement.id = "wtta-saved-for-later";
+          savedForLaterElement.appendChild(savedForLaterLinkElement);
+
+          // Insert right under "My History" (position index 5)
+          greetingMenu.insertBefore(savedForLaterElement, greetingMenu.children[5]);
+        }
+      }
+    }
+
+    // Check if link is inside a nested list structure typical of submenus/dropdowns
     const headerLinks = document.querySelectorAll('#header .primary .menu a, #header #greeting a, .dropdown-toggle');
     headerLinks.forEach(link => {
-      if (!link.closest('.dropdown-menu')) {
+      if (!link.closest('.dropdown-menu') && !link.closest('ul ul')) {
         link.style.setProperty('color', textColorFocus, 'important');
         link.style.setProperty('background', 'transparent', 'important');
       } else {
-        // Enforce the dropdown inner links color rule dynamically too
+        // Enforce the dropdown sub-menu contrast layout rule
         link.style.setProperty('color', textColor, 'important');
       }
     });
@@ -375,23 +401,5 @@
   const logoTextCheck = document.querySelector("header > h1 > a > span");
   if (logoTextCheck) {
     logoTextCheck.innerHTML = "Welcome to the Archive~";
-  }
-
-  var userNameElement = document.querySelector("#greeting .dropdown-toggle img");
-  var userName = userNameElement ? userNameElement.alt.replace("user icon for ", "") : null;
-
-  if (userName) {
-    const savedForLaterLink = `https://archiveofourown.org/users/${userName}/readings?show=to-read`;
-    const savedForLaterLinkElement = document.createElement("a");
-    savedForLaterLinkElement.href = savedForLaterLink;
-    savedForLaterLinkElement.innerHTML = "Saved for Later";
-
-    const savedForLaterElement = document.createElement("li");
-    savedForLaterElement.appendChild(savedForLaterLinkElement);
-
-    const greetingMenu = document.querySelector("#greeting > ul > li:nth-child(1) > ul");
-    if (greetingMenu) {
-      greetingMenu.insertBefore(savedForLaterElement, greetingMenu.children[4]);
-    }
   }
 })();
