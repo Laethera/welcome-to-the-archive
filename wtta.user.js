@@ -3,7 +3,7 @@
 // @namespace   Violentmonkey Scripts
 // @match       https://archiveofourown.org/*
 // @grant       none
-// @version     3.7
+// @version     2.7
 // @author      Vi
 // @description A flat, elegant theme for Archive of our Own. Green. Overhauled version.
 // @icon        https://i.pinimg.com/1200x/b5/a2/29/b5a2296b7bf79b0913732a8b3489ebdd.jpg
